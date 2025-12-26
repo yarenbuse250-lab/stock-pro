@@ -1,0 +1,56 @@
+﻿@page "/stock_movements/details"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Details</PageTitle>
+
+<h1>Details</h1>
+
+<div>
+    <h2>stock_movement</h2>
+    <hr />
+    @if (stock_movement is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else {
+        <dl class="row">
+            <dt class="col-sm-2">Movement_type</dt>
+            <dd class="col-sm-10">@stock_movement.Movement_type</dd>
+            <dt class="col-sm-2">Movement_date</dt>
+            <dd class="col-sm-10">@stock_movement.Movement_date</dd>
+            <dt class="col-sm-2">Quantity</dt>
+            <dd class="col-sm-10">@stock_movement.Quantity</dd>
+            <dt class="col-sm-2">Product_id</dt>
+            <dd class="col-sm-10">@stock_movement.Product_id</dd>
+            <dt class="col-sm-2">Warehouse_id</dt>
+            <dd class="col-sm-10">@stock_movement.Warehouse_id</dd>
+            <dt class="col-sm-2">User_id</dt>
+            <dd class="col-sm-10">@stock_movement.User_id</dd>
+        </dl>
+        <div>
+            <a href="@($"/stock_movements/edit?id={stock_movement.Id}")">Edit</a> |
+            <a href="@($"/stock_movements")">Back to List</a>
+        </div>
+    }
+</div>
+
+@code {
+    private stock_movement? stock_movement;
+
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        stock_movement = await context.stock_movement.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (stock_movement is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+}

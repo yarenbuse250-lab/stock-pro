@@ -1,0 +1,66 @@
+﻿@page "/reviews/details"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Review Details</PageTitle>
+
+<h1>Details</h1>
+
+<div>
+    <h4>Review</h4>
+    <hr />
+    @if (review is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <dl class="row">
+            <dt class="col-sm-2">Rating</dt>
+            <dd class="col-sm-10">@review.Rating</dd>
+
+            <dt class="col-sm-2">Comment</dt>
+            <dd class="col-sm-10">
+                @if (string.IsNullOrEmpty(review.Comment))
+                {
+                    <span class="text-muted">No comment provided.</span>
+                }
+                else
+                {
+                    @review.Comment
+                }
+            </dd>
+
+            <dt class="col-sm-2">Product ID</dt>
+            <dd class="col-sm-10">@review.Product_id</dd>
+
+            <dt class="col-sm-2">User ID</dt>
+            <dd class="col-sm-10">@review.User_id</dd>
+        </dl>
+        <div>
+            <a href="@($"/reviews/edit?id={review.Id}")">Edit</a> |
+            <a href="/reviews">Back to List</a>
+        </div>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    private review? review { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        // Veriyi çekerken sadece ID'ye göre çekiyoruz
+        review = await context.review.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (review is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+}

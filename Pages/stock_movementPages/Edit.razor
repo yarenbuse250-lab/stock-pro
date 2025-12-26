@@ -1,0 +1,114 @@
+﻿@page "/stock_movements/edit"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>stock_movement</h2>
+<hr />
+@if (stock_movement is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="stock_movement" OnValidSubmit="Updatestock_movement" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="stock_movement.Id" value="@stock_movement.Id" />
+                <div class="mb-3">
+                    <label for="movement_type" class="form-label">Movement_type:</label>
+                    <InputText id="movement_type" @bind-Value="stock_movement.Movement_type" class="form-control" />
+                    <ValidationMessage For="() => stock_movement.Movement_type" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="movement_date" class="form-label">Movement_date:</label>
+                    <InputDate id="movement_date" @bind-Value="stock_movement.Movement_date" class="form-control" />
+                    <ValidationMessage For="() => stock_movement.Movement_date" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="quantity" class="form-label">Quantity:</label>
+                    <InputNumber id="quantity" @bind-Value="stock_movement.Quantity" class="form-control" />
+                    <ValidationMessage For="() => stock_movement.Quantity" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="product_id" class="form-label">Product_id:</label>
+                    <InputNumber id="product_id" @bind-Value="stock_movement.Product_id" class="form-control" />
+                    <ValidationMessage For="() => stock_movement.Product_id" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="warehouse_id" class="form-label">Warehouse_id:</label>
+                    <InputNumber id="warehouse_id" @bind-Value="stock_movement.Warehouse_id" class="form-control" />
+                    <ValidationMessage For="() => stock_movement.Warehouse_id" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="user_id" class="form-label">User_id:</label>
+                    <InputNumber id="user_id" @bind-Value="stock_movement.User_id" class="form-control" />
+                    <ValidationMessage For="() => stock_movement.User_id" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/stock_movements">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private stock_movement? stock_movement { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        stock_movement ??= await context.stock_movement.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (stock_movement is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task Updatestock_movement()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(stock_movement!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!stock_movementExists(stock_movement!.Id))
+            {
+                NavigationManager.NotFound();
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/stock_movements");
+    }
+
+    private bool stock_movementExists(int id)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.stock_movement.Any(e => e.Id == id);
+    }
+}

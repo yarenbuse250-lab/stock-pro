@@ -1,0 +1,119 @@
+﻿@page "/products/create"
+@using Microsoft.EntityFrameworkCore
+@using System.Linq
+@using ClassLibrary2
+@using StockProWeb.Data
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create Product</PageTitle>
+
+<div class="container">
+    <div class="content-card form-card">
+        <div class="mb-4 text-center">
+            <h2>Add New Product</h2>
+        </div>
+
+        @* 1. DATABASE ERRORS (e.g. Duplicate SKU) show here *@
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i> @errorMessage
+            </div>
+        }
+
+        <EditForm method="post" Model="product" OnValidSubmit="Addproduct" FormName="create" Enhance>
+            <DataAnnotationsValidator />
+
+            @* 2. FORM VALIDATION ERRORS (e.g. Missing fields) show here *@
+            <ValidationSummary class="alert alert-warning" role="alert" />
+
+            <div class="form-group">
+                <label for="name" class="form-label">Product Name</label>
+                <InputText id="name" @bind-Value="product.Name" class="form-control" />
+                <ValidationMessage For="() => product.Name" class="text-danger small" />
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 form-group">
+                    <label for="sku" class="form-label">SKU</label>
+                    <InputText id="sku" @bind-Value="product.Sku" class="form-control" />
+                    <ValidationMessage For="() => product.Sku" class="text-danger small" />
+                </div>
+                <div class="col-md-6 form-group">
+                    <label for="category" class="form-label">Category</label>
+                    <InputText id="category" @bind-Value="product.Category" class="form-control" />
+                    <ValidationMessage For="() => product.Category" class="text-danger small" />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 form-group">
+                    <label for="unit_type" class="form-label">Unit Type</label>
+                    <InputText id="unit_type" @bind-Value="product.Unit_type" class="form-control" />
+                    <ValidationMessage For="() => product.Unit_type" class="text-danger small" />
+                </div>
+
+                <div class="col-md-6 form-group">
+                    <label for="supplier_id" class="form-label">Supplier</label>
+                    <InputSelect id="supplier_id" @bind-Value="product.Supplier_id" class="form-control">
+                        <option value="">-- Select Supplier --</option>
+                        @foreach (var s in suppliers)
+                        {
+                            <option value="@s.Id">@s.Company_name</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => product.Supplier_id" class="text-danger small" />
+                </div>
+            </div>
+
+            <div class="d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">Create Product</button>
+                <a href="/products" class="btn btn-link text-decoration-none text-muted">Cancel</a>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private product product { get; set; } = default!;
+
+    private List<supplier> suppliers = new();
+    private string? errorMessage;
+
+  
+    protected override async Task OnInitializedAsync()
+    {
+        product ??= new();
+        using var context = DbFactory.CreateDbContext();
+        suppliers = await context.supplier.OrderBy(s => s.Company_name).ToListAsync();
+    }
+
+    private async Task Addproduct()
+    {
+        errorMessage = null;
+        using var context = DbFactory.CreateDbContext();
+
+        // Optional: Check specifically for duplicate SKU before saving
+        // This gives a friendlier error message than the generic database crash
+        bool skuExists = await context.product.AnyAsync(p => p.Sku == product.Sku);
+        if (skuExists)
+        {
+            errorMessage = $"The SKU '{product.Sku}' is already taken. Please use a unique SKU.";
+            return;
+        }
+
+        context.product.Add(product);
+
+        try
+        {
+            await context.SaveChangesAsync();
+            NavigationManager.NavigateTo("/products");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.GetBaseException().Message}";
+        }
+    }
+}

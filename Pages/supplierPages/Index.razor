@@ -1,0 +1,40 @@
+﻿@page "/suppliers"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using ClassLibrary2
+@using StockProWeb.Data
+@implements IAsyncDisposable
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+
+<PageTitle>Index</PageTitle>
+
+<h1>Index</h1>
+
+<p>
+    <a href="suppliers/create">Create New</a>
+</p>
+
+<QuickGrid Class="table" Items="context.supplier">
+    <PropertyColumn Property="supplier => supplier.Company_name" />
+    <PropertyColumn Property="supplier => supplier.Contact_person" />
+    <PropertyColumn Property="supplier => supplier.Email" />
+    <PropertyColumn Property="supplier => supplier.Phone" />
+    <PropertyColumn Property="supplier => supplier.Updated_at" />
+
+    <TemplateColumn Context="supplier">
+        <a href="@($"suppliers/edit?id={supplier.Id}")">Edit</a> |
+        <a href="@($"suppliers/details?id={supplier.Id}")">Details</a> |
+        <a href="@($"suppliers/delete?id={supplier.Id}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+
+@code {
+    private StockProWebContext context = default!;
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}

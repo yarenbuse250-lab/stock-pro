@@ -1,0 +1,106 @@
+﻿@page "/reviews/edit"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit Review</PageTitle>
+
+<h1>Edit Review</h1>
+
+<h4>Review Details</h4>
+<hr />
+@if (review is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <EditForm method="post" Model="review" OnValidSubmit="Updatereview" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert" class="text-danger" />
+
+                <input type="hidden" name="review.Id" value="@review.Id" />
+
+                <InputNumber @bind-Value="review.User_id" hidden />
+
+                <div class="mb-3">
+                    <label for="product_id" class="form-label">Product ID:</label>
+                    <InputNumber id="product_id" @bind-Value="review.Product_id" class="form-control" readonly />
+                    <ValidationMessage For="() => review.Product_id" class="text-danger" />
+                    <small class="text-muted">You cannot change the product of an existing review.</small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="rating" class="form-label">Rating (1-5):</label>
+                    <InputNumber id="rating" @bind-Value="review.Rating" class="form-control" />
+                    <ValidationMessage For="() => review.Rating" class="text-danger" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="comment" class="form-label">Comment:</label>
+                    <InputTextArea id="comment" @bind-Value="review.Comment" class="form-control" rows="4" />
+                    <ValidationMessage For="() => review.Comment" class="text-danger" />
+                </div>
+
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a href="/reviews" class="btn btn-secondary ms-2">Cancel</a>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private review? review { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        review ??= await context.review.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (review is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+
+    private async Task Updatereview()
+    {
+        using var context = DbFactory.CreateDbContext();
+        // Attach kullanıldığında tüm alanlar güncellenir.
+        // Formda User_id olduğu için artık 0 olma riski yok.
+        context.Attach(review!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!reviewExists(review!.Id))
+            {
+                NavigationManager.NotFound();
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/reviews");
+    }
+
+    private bool reviewExists(int id)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.review.Any(e => e.Id == id);
+    }
+}

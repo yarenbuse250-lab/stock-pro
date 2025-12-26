@@ -1,0 +1,61 @@
+﻿@page "/stock_items/create"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create</PageTitle>
+
+<h1>Create</h1>
+
+<h2>stock_item</h2>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm method="post" Model="stock_item" OnValidSubmit="Addstock_item" FormName="create" Enhance>
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert"/>
+            <div class="mb-3">
+                <label for="product_id" class="form-label">Product_id:</label> 
+                <InputNumber id="product_id" @bind-Value="stock_item.Product_id" class="form-control" /> 
+                <ValidationMessage For="() => stock_item.Product_id" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="warehouse_id" class="form-label">Warehouse_id:</label> 
+                <InputNumber id="warehouse_id" @bind-Value="stock_item.Warehouse_id" class="form-control" /> 
+                <ValidationMessage For="() => stock_item.Warehouse_id" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="quantity" class="form-label">Quantity:</label> 
+                <InputNumber id="quantity" @bind-Value="stock_item.Quantity" class="form-control" /> 
+                <ValidationMessage For="() => stock_item.Quantity" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="last_purchase_price" class="form-label">Last_purchase_price:</label> 
+                <InputNumber id="last_purchase_price" @bind-Value="stock_item.Last_purchase_price" class="form-control" /> 
+                <ValidationMessage For="() => stock_item.Last_purchase_price" class="text-danger" /> 
+            </div>        
+            <button type="submit" class="btn btn-primary">Create</button>
+        </EditForm>
+    </div>
+</div>
+
+<div>
+    <a href="/stock_items">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private stock_item stock_item { get; set; } = default!;
+
+    protected override void OnInitialized() => stock_item ??= new();
+
+    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task Addstock_item()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.stock_item.Add(stock_item);
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("/stock_items");
+    }
+}

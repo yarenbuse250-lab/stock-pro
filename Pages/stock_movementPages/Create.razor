@@ -1,0 +1,118 @@
+﻿@page "/stock_movements/create"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create</PageTitle>
+
+<h1>Create</h1>
+
+<h2>stock_movement</h2>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm method="post" Model="stock_movement" OnValidSubmit="Addstock_movement" FormName="create" Enhance>
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert"/>
+            <div class="mb-3">
+                <label for="movement_type" class="form-label">Movement Type (İşlem Türü):</label>
+                <InputSelect id="movement_type" @bind-Value="stock_movement.Movement_type" class="form-control">
+                    <option value="">Select Type...</option>
+                    <option value="Inbound">Inbound (Giriş)</option>
+                    <option value="Outbound">Outbound (Çıkış)</option>
+                </InputSelect>
+                <ValidationMessage For="() => stock_movement.Movement_type" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label for="movement_date" class="form-label">Movement_date:</label> 
+                <InputDate id="movement_date" @bind-Value="stock_movement.Movement_date" class="form-control" /> 
+                <ValidationMessage For="() => stock_movement.Movement_date" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="quantity" class="form-label">Quantity:</label> 
+                <InputNumber id="quantity" @bind-Value="stock_movement.Quantity" class="form-control" /> 
+                <ValidationMessage For="() => stock_movement.Quantity" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="product_id" class="form-label">Product_id:</label> 
+                <InputNumber id="product_id" @bind-Value="stock_movement.Product_id" class="form-control" /> 
+                <ValidationMessage For="() => stock_movement.Product_id" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="warehouse_id" class="form-label">Warehouse_id:</label> 
+                <InputNumber id="warehouse_id" @bind-Value="stock_movement.Warehouse_id" class="form-control" /> 
+                <ValidationMessage For="() => stock_movement.Warehouse_id" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="user_id" class="form-label">User_id:</label> 
+                <InputNumber id="user_id" @bind-Value="stock_movement.User_id" class="form-control" /> 
+                <ValidationMessage For="() => stock_movement.User_id" class="text-danger" /> 
+            </div>        
+            <button type="submit" class="btn btn-primary">Create</button>
+        </EditForm>
+    </div>
+</div>
+
+<div>
+    <a href="/stock_movements">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private stock_movement stock_movement { get; set; } = default!;
+
+    protected override void OnInitialized() => stock_movement ??= new();
+
+    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task Addstock_movement()
+    {
+        using var context = DbFactory.CreateDbContext();
+
+        // 1. Önce Hareketi (Movement) Ekle
+        context.stock_movement.Add(stock_movement);
+
+        // 2. İlgili Stok Kalemini (Stock Item) Bul
+        // Hangi ürün, hangi depoda işlem gördüyse o kaydı getiriyoruz.
+        var existingItem = await context.stock_item
+            .FirstOrDefaultAsync(i => i.Product_id == stock_movement.Product_id
+                                   && i.Warehouse_id == stock_movement.Warehouse_id);
+
+        // 3. Stok Miktarını Güncelle (Trigger Mantığı Burada)
+        if (existingItem != null)
+        {
+            // Kayıt bulunduysa, miktarı güncelle
+            if (stock_movement.Movement_type == "Inbound") // Giriş ise ekle
+            {
+                existingItem.Quantity += stock_movement.Quantity;
+            }
+            else if (stock_movement.Movement_type == "Outbound") // Çıkış ise çıkar
+            {
+                existingItem.Quantity -= stock_movement.Quantity;
+            }
+        }
+        else
+        {
+            // Eğer "stock_item" tablosunda bu ürün/depo için hiç kayıt yoksa
+            // ve işlem "Inbound" (Giriş) ise, yeni bir stok satırı oluşturmalıyız.
+            if (stock_movement.Movement_type == "Inbound")
+            {
+                var newItem = new stock_item
+                {
+                    Product_id = stock_movement.Product_id,
+                    Warehouse_id = stock_movement.Warehouse_id,
+                    Quantity = stock_movement.Quantity,
+                    Last_purchase_price = 0 // Varsayılan bir fiyat veya 0
+                };
+                context.stock_item.Add(newItem);
+            }
+            // Not: Eğer işlem Outbound ise ve stok kaydı yoksa bir şey yapmıyoruz (veya hata fırlatılabilir)
+        }
+
+        // 4. Tüm değişiklikleri (Hem Movement hem Item) tek seferde kaydet
+        await context.SaveChangesAsync();
+
+        NavigationManager.NavigateTo("/stock_movements");
+    }
+}

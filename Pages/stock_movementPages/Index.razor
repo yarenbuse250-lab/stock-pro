@@ -1,0 +1,41 @@
+﻿@page "/stock_movements"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using ClassLibrary2
+@using StockProWeb.Data
+@implements IAsyncDisposable
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+
+<PageTitle>Index</PageTitle>
+
+<h1>Index</h1>
+
+<p>
+    <a href="stock_movements/create">Create New</a>
+</p>
+
+<QuickGrid Class="table" Items="context.stock_movement">
+    <PropertyColumn Property="stock_movement => stock_movement.Movement_type" />
+    <PropertyColumn Property="stock_movement => stock_movement.Movement_date" />
+    <PropertyColumn Property="stock_movement => stock_movement.Quantity" />
+    <PropertyColumn Property="stock_movement => stock_movement.Product_id" />
+    <PropertyColumn Property="stock_movement => stock_movement.Warehouse_id" />
+    <PropertyColumn Property="stock_movement => stock_movement.User_id" />
+
+    <TemplateColumn Context="stock_movement">
+        <a href="@($"/stock_movements/edit?id={stock_movement.Id}")">Edit</a> |
+        <a href="@($"/stock_movements/details?id={stock_movement.Id}")">Details</a> |
+        <a href="@($"/stock_movements/delete?id={stock_movement.Id}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+
+@code {
+    private StockProWebContext context = default!;
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}

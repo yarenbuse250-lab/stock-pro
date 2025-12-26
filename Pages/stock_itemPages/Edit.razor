@@ -1,0 +1,103 @@
+﻿@page "/stock_items/edit"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>stock_item</h2>
+<hr />
+@if (stock_item is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="stock_item" OnValidSubmit="Updatestock_item" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="stock_item.Id" value="@stock_item.Id" />
+                <div class="mb-3">
+                    <label for="product_id" class="form-label">Product:</label>
+                    <InputNumber id="product_id" @bind-Value="stock_item.Product_id" class="form-control" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label for="warehouse_id" class="form-label">Warehouse:</label>
+                    <InputNumber id="warehouse_id" @bind-Value="stock_item.Warehouse_id" class="form-control" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label for="quantity" class="form-label">Quantity:</label>
+                    <InputNumber id="quantity" @bind-Value="stock_item.Quantity" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label for="last_purchase_price" class="form-label">Last_purchase_price:</label>
+                    <InputNumber id="last_purchase_price" @bind-Value="stock_item.Last_purchase_price" class="form-control" />
+                    <ValidationMessage For="() => stock_item.Last_purchase_price" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/stock_items">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private stock_item? stock_item { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        stock_item ??= await context.stock_item.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (stock_item is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task Updatestock_item()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(stock_item!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!stock_itemExists(stock_item!.Id))
+            {
+                NavigationManager.NotFound();
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/stock_items");
+    }
+
+    private bool stock_itemExists(int id)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.stock_item.Any(e => e.Id == id);
+    }
+}

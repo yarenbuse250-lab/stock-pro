@@ -1,0 +1,51 @@
+﻿@page "/reviews/create"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create</PageTitle>
+
+<h1>Create</h1>
+
+<h2>review</h2>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm method="post" Model="review" OnValidSubmit="Addreview" FormName="create" Enhance>
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert"/>
+            <div class="mb-3">
+                <label for="rating" class="form-label">Rating:</label> 
+                <InputNumber id="rating" @bind-Value="review.Rating" class="form-control" /> 
+                <ValidationMessage For="() => review.Rating" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="product_id" class="form-label">Product_id:</label> 
+                <InputNumber id="product_id" @bind-Value="review.Product_id" class="form-control" /> 
+                <ValidationMessage For="() => review.Product_id" class="text-danger" /> 
+            </div>        
+            <button type="submit" class="btn btn-primary">Create</button>
+        </EditForm>
+    </div>
+</div>
+
+<div>
+    <a href="/reviews">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private review review { get; set; } = default!;
+
+    protected override void OnInitialized() => review ??= new();
+
+    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task Addreview()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.review.Add(review);
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("/reviews");
+    }
+}

@@ -1,0 +1,54 @@
+﻿@page "/suppliers/details"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Details</PageTitle>
+
+<h1>Details</h1>
+
+<div>
+    <h2>supplier</h2>
+    <hr />
+    @if (supplier is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else {
+        <dl class="row">
+            <dt class="col-sm-2">Company_name</dt>
+            <dd class="col-sm-10">@supplier.Company_name</dd>
+            <dt class="col-sm-2">Contact_person</dt>
+            <dd class="col-sm-10">@supplier.Contact_person</dd>
+            <dt class="col-sm-2">Email</dt>
+            <dd class="col-sm-10">@supplier.Email</dd>
+            <dt class="col-sm-2">Phone</dt>
+            <dd class="col-sm-10">@supplier.Phone</dd>
+            <dt class="col-sm-2">Updated_at</dt>
+            <dd class="col-sm-10">@supplier.Updated_at</dd>
+        </dl>
+        <div>
+            <a href="@($"/suppliers/edit?id={supplier.Id}")">Edit</a> |
+            <a href="@($"/suppliers")">Back to List</a>
+        </div>
+    }
+</div>
+
+@code {
+    private supplier? supplier;
+
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        supplier = await context.supplier.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (supplier is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+}

@@ -1,0 +1,109 @@
+﻿@page "/suppliers/edit"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>supplier</h2>
+<hr />
+@if (supplier is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="supplier" OnValidSubmit="Updatesupplier" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="supplier.Id" value="@supplier.Id" />
+                <div class="mb-3">
+                    <label for="company_name" class="form-label">Company_name:</label>
+                    <InputText id="company_name" @bind-Value="supplier.Company_name" class="form-control" />
+                    <ValidationMessage For="() => supplier.Company_name" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="contact_person" class="form-label">Contact_person:</label>
+                    <InputText id="contact_person" @bind-Value="supplier.Contact_person" class="form-control" />
+                    <ValidationMessage For="() => supplier.Contact_person" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email:</label>
+                    <InputText id="email" @bind-Value="supplier.Email" class="form-control" />
+                    <ValidationMessage For="() => supplier.Email" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="phone" class="form-label">Phone:</label>
+                    <InputText id="phone" @bind-Value="supplier.Phone" class="form-control" />
+                    <ValidationMessage For="() => supplier.Phone" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="updated_at" class="form-label">Updated_at:</label>
+                    <InputDate id="updated_at" @bind-Value="supplier.Updated_at" class="form-control" />
+                    <ValidationMessage For="() => supplier.Updated_at" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/suppliers">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private supplier? supplier { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        supplier ??= await context.supplier.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (supplier is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task Updatesupplier()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(supplier!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!supplierExists(supplier!.Id))
+            {
+                NavigationManager.NotFound();
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/suppliers");
+    }
+
+    private bool supplierExists(int id)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.supplier.Any(e => e.Id == id);
+    }
+}

@@ -1,0 +1,173 @@
+﻿@page "/"
+@using Microsoft.EntityFrameworkCore
+@using StockProWeb.Data
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWebContext> DbFactory
+
+<PageTitle>Dashboard | StockPro</PageTitle>
+
+<div class="container-fluid mt-3">
+    <div class="row mb-4 align-items-center">
+        <div class="col">
+            <h1 class="display-6 fw-bold text-primary">
+                <i class="bi bi-speedometer2"></i> StockPro Dashboard
+            </h1>
+            <p class="text-muted">Stok yönetim sisteminize hoş geldiniz. İşte güncel durum:</p>
+        </div>
+        <div class="col-auto">
+            <span class="badge bg-light text-dark border p-2">
+                <i class="bi bi-calendar-event"></i> @DateTime.Now.ToString("dd MMMM yyyy")
+            </span>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase opacity-75 small">Total Products</h6>
+                            <h2 class="display-4 fw-bold mb-0">@stats.ProductCount</h2>
+                        </div>
+                        <i class="bi bi-box-seam" style="font-size: 3.5rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-success text-white shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase opacity-75 small">Total Suppliers</h6>
+                            <h2 class="display-4 fw-bold mb-0">@stats.SupplierCount</h2>
+                        </div>
+                        <i class="bi bi-truck" style="font-size: 3.5rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-info text-white shadow-sm h-100 border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase opacity-75 small">Active Categories</h6>
+                            <h2 class="display-4 fw-bold mb-0">@stats.CategoryCount</h2>
+                        </div>
+                        <i class="bi bi-tags" style="font-size: 3.5rem; opacity: 0.3;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mb-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom-0 py-3">
+                    <h5 class="card-title mb-0 text-primary">
+                        <i class="bi bi-clock-history"></i> Son Eklenen Ürünler
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Product Name</th>
+                                    <th>SKU</th>
+                                    <th>Category</th>
+                                    <th>Unit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (recentProducts.Any())
+                                {
+                                    @foreach (var p in recentProducts)
+                                    {
+                                        <tr>
+                                            <td class="fw-bold">@p.Name</td>
+                                            <td><span class="badge bg-secondary">@p.Sku</span></td>
+                                            <td>@p.Category</td>
+                                            <td><small class="text-muted">@p.Unit_type</small></td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-muted">
+                                            Henüz hiç ürün eklenmemiş.
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white text-center border-top-0 py-3">
+                    <a href="/products" class="btn btn-outline-primary btn-sm">Tüm Ürünleri Gör</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom-0 py-3">
+                    <h5 class="card-title mb-0 text-primary">
+                        <i class="bi bi-lightning-charge"></i> Hızlı İşlemler
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-3">
+                        <a href="/products/create" class="btn btn-primary btn-lg text-start shadow-sm">
+                            <i class="bi bi-plus-circle-fill me-2"></i> Yeni Ürün Ekle
+                        </a>
+                        <a href="/products" class="btn btn-outline-dark btn-lg text-start">
+                            <i class="bi bi-list-check me-2"></i> Stok Listesi
+                        </a>
+                        <div class="alert alert-info d-flex align-items-center mb-0 mt-2" role="alert">
+                            <i class="bi bi-info-circle-fill me-2 fs-4"></i>
+                            <div>
+                                Sistem şu an aktif. Veritabanı bağlantısı başarılı.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    // İstatistikleri tutmak için basit bir sınıf (DTO)
+    private DashboardStats stats = new();
+    private List<product> recentProducts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+
+        // 1. İstatistikleri Çek
+        stats.ProductCount = await context.product.CountAsync();
+        stats.SupplierCount = await context.supplier.CountAsync();
+        stats.CategoryCount = await context.product.Select(p => p.Category).Distinct().CountAsync();
+
+        // 2. Son Eklenen 5 Ürünü Çek (ID'si en büyük olanlar en son eklenendir)
+        recentProducts = await context.product
+                                      .OrderByDescending(p => p.Id)
+                                      .Take(5)
+                                      .ToListAsync();
+    }
+
+    public class DashboardStats
+    {
+        public int ProductCount { get; set; }
+        public int SupplierCount { get; set; }
+        public int CategoryCount { get; set; }
+    }
+}

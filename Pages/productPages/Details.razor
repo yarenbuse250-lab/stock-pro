@@ -1,0 +1,72 @@
+﻿@page "/products/details"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Product Details</PageTitle>
+
+<div class="container" style="max-width: 800px;">
+    @if (product is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <div class="page-header">
+            <h1>@product.Name</h1>
+            <div>
+                <a href="@($"/products/edit?id={product.Id}")" class="btn btn-primary">Edit Product</a>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <h4 class="text-muted mb-4">General Information</h4>
+
+            <div class="details-grid">
+                <div class="detail-item">
+                    <label>SKU</label>
+                    <span>@product.Sku</span>
+                </div>
+                <div class="detail-item">
+                    <label>Category</label>
+                    <span>@product.Category</span>
+                </div>
+                <div class="detail-item">
+                    <label>Unit Type</label>
+                    <span>@product.Unit_type</span>
+                </div>
+                <div class="detail-item">
+                    <label>Supplier ID</label>
+                    <span>@product.Supplier_id</span>
+                </div>
+            </div>
+
+            <hr class="text-muted" />
+
+            <div class="mt-3">
+                <a href="/products" class="text-decoration-none">
+                    &larr; Back to Product List
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private product? product;
+
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        product = await context.product.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (product is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+}

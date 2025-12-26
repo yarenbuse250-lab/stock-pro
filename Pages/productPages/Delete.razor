@@ -1,0 +1,71 @@
+﻿@page "/products/delete"
+@using Microsoft.EntityFrameworkCore
+@using ClassLibrary2
+@inject IDbContextFactory<StockProWeb.Data.StockProWebContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Delete</PageTitle>
+
+<h1>Delete</h1>
+
+<p>Are you sure you want to delete this?</p>
+<div>
+    <h2>product</h2>
+    <hr />
+    @if (product is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else {
+        <dl class="row">
+            <dt class="col-sm-2">Name</dt>
+            <dd class="col-sm-10">@product.Name</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Sku</dt>
+            <dd class="col-sm-10">@product.Sku</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Unit_type</dt>
+            <dd class="col-sm-10">@product.Unit_type</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Category</dt>
+            <dd class="col-sm-10">@product.Category</dd>
+        </dl>
+        <dl class="row">
+            <dt class="col-sm-2">Supplier_id</dt>
+            <dd class="col-sm-10">@product.Supplier_id</dd>
+        </dl>
+        <EditForm method="post" Model="product" OnValidSubmit="Deleteproduct" FormName="delete" Enhance>
+            <button type="submit" class="btn btn-danger" disabled="@(product is null)">Delete</button> |
+            <a href="/products">Back to List</a>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private product? product;
+
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        product = await context.product.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (product is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+
+    private async Task Deleteproduct()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.product.Remove(product!);
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("/products");
+    }
+}
